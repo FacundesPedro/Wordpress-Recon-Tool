@@ -76,3 +76,17 @@ class TestCveFindingSeverity:
         sev, conf = cve_finding_severity("low", "1.0.0", "1.1.0")
         assert sev == "low"
         assert conf == "high"
+
+    def test_below_min_version_is_not_applicable(self):
+        sev, conf = cve_finding_severity(
+            "critical", "3.15", "3.23.3.3", min_version="3.23.1"
+        )
+        assert sev is None
+        assert conf == "high"
+
+    def test_inside_min_version_range_applies(self):
+        sev, conf = cve_finding_severity(
+            "critical", "3.23.2", "3.23.3.3", min_version="3.23.1"
+        )
+        assert sev == "critical"
+        assert conf == "high"

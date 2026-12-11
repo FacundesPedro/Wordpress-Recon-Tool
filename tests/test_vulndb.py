@@ -250,6 +250,57 @@ class TestWPVulnParseVuln:
         assert result is not None
         assert len(result.description) == 300
 
+    def test_public_api_source_schema(self):
+        """The live API puts id/description/date in ``source`` and the fixed
+        version in ``operator.max_version``."""
+        c = self._client()
+        vuln = {
+            "uuid": "abc",
+            "name": "Modern Events Calendar Lite < 7.37.0 (closed)",
+            "description": None,
+            "operator": {
+                "min_version": None,
+                "min_operator": None,
+                "max_version": "7.37.0",
+                "max_operator": "lt",
+                "unfixed": "0",
+                "closed": "1",
+            },
+            "source": [
+                {
+                    "id": "CVE-2026-96534",
+                    "name": "CVE-2026-96534",
+                    "description": "[en] SQL injection via parameter.",
+                    "date": "2026-10-18",
+                },
+                {"id": "8a71b98e", "name": "Advisory", "description": "..."},
+            ],
+        }
+        result = c._parse_vuln(vuln, "wpvulnerability")
+        assert result is not None
+        assert result.id == "CVE-2026-96534"
+        assert result.description == "SQL injection via parameter."
+        assert result.fixed_in == "7.37.0"
+        assert result.min_version is None
+        assert result.published == "2026-10-18"
+
+    def test_public_api_min_version_range(self):
+        c = self._client()
+        vuln = {
+            "operator": {
+                "min_version": "3.23.1",
+                "min_operator": "ge",
+                "max_version": "3.23.3.3",
+                "max_operator": "lt",
+                "unfixed": "0",
+            },
+            "source": [{"id": "CVE-2026-0001", "description": "[en] XSS"}],
+        }
+        result = c._parse_vuln(vuln, "wpvulnerability")
+        assert result is not None
+        assert result.fixed_in == "3.23.3.3"
+        assert result.min_version == "3.23.1"
+
 
 # ---------------------------------------------------------------------------
 # WPVulnerabilityClient._get_wpvuln (API integration via mock)
@@ -275,6 +326,44 @@ class TestWPVulnGetWpvuln:
         result = await client._get_wpvuln("plugin/test/", "plugin:test")
         assert len(result) == 1
         assert result[0].id == "CVE-2024-0001"
+        await client.close()
+
+    @pytest.mark.asyncio
+    async def test_reads_public_singular_vulnerability_key(self):
+        """Regression: the API returns ``data.vulnerability`` (singular)."""
+        client = WPVulnerabilityClient(cache_ttl=300)
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "data": {
+                "vulnerability": [
+                    {
+                        "operator": {
+                            "max_version": "7.37.0",
+                            "max_operator": "lt",
+                            "unfixed": "0",
+                        },
+                        "source": [
+                            {
+                                "id": "CVE-2026-96534",
+                                "description": "[en] SQL injection via parameter.",
+                            }
+                        ],
+                    }
+                ]
+            }
+        }
+        mock_http = AsyncMock()
+        mock_http.get = AsyncMock(return_value=mock_resp)
+        mock_http.aclose = AsyncMock()
+        client._http = mock_http
+
+        result = await client._get_wpvuln(
+            "plugin/modern-events-calendar-lite/", "plugin:mec"
+        )
+        assert len(result) == 1
+        assert result[0].id == "CVE-2026-96534"
+        assert result[0].fixed_in == "7.37.0"
         await client.close()
 
     @pytest.mark.asyncio

@@ -62,7 +62,9 @@ class CoreVulnStep(BaseHttpStep):
         for v in vulns:
             # Skip CVEs already fixed in the running version and cap severity
             # when applicability cannot be proven.
-            sev, confidence = cve_finding_severity(v.severity, version, v.fixed_in)
+            sev, confidence = cve_finding_severity(
+                v.severity, version, v.fixed_in, v.min_version
+            )
             if sev is None:
                 continue
             bucket = by_severity.setdefault(sev, {"items": [], "confidence": "high"})

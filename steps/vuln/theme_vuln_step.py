@@ -50,6 +50,7 @@ class ThemeVulnStep(BaseHttpStep):
                                 "cvss_score": v.cvss_score,
                                 "severity": v.severity,
                                 "fixed_in": v.fixed_in,
+                                "min_version": v.min_version,
                                 "source": v.source,
                             }
                             for v in vulns
@@ -79,7 +80,10 @@ class ThemeVulnStep(BaseHttpStep):
         for entry in all_vulns:
             for cve in entry["cves"]:
                 sev, confidence = cve_finding_severity(
-                    cve["severity"], entry["version"], cve["fixed_in"]
+                    cve["severity"],
+                    entry["version"],
+                    cve["fixed_in"],
+                    cve.get("min_version"),
                 )
                 if sev is None:
                     continue

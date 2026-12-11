@@ -53,6 +53,7 @@ class CveFinding:
     fixed_in: Optional[str] = None
     published: str = ""
     source: str = ""
+    min_version: Optional[str] = None
 
 
 class CacheMixin:
@@ -128,11 +129,40 @@ class WPVulnerabilityClient(CacheMixin):
         return ""
 
     def _parse_vuln(self, vuln: dict, source: str) -> Optional[CveFinding]:
-        """Parse a WPVulnerability API vuln dict into a CveFinding."""
-        cve_id = self._get_cve_id(vuln)
+        """Parse a WPVulnerability API vuln dict into a CveFinding.
+
+        The public API returns ``data.vulnerability`` entries shaped as
+        ``{"operator": {...}, "source": [{"id": "CVE-...", ...}]}`` — the CVE
+        id, description and date live inside ``source``. The legacy shape with
+        a nested ``cve`` object is still accepted as a fallback.
+        """
+        cve_id = ""
+        desc = ""
+        published = ""
+        sources = vuln.get("source")
+        if isinstance(sources, list):
+            cve_source = next(
+                (
+                    s
+                    for s in sources
+                    if isinstance(s, dict)
+                    and str(s.get("id", "")).startswith("CVE-")
+                ),
+                None,
+            )
+            if cve_source:
+                cve_id = str(cve_source.get("id", "") or "")
+                desc = cve_source.get("description", "") or ""
+                published = cve_source.get("date", "") or ""
+        if not cve_id:
+            cve_id = self._get_cve_id(vuln)
         if not cve_id:
             return None
-        desc = self._get_desc(vuln)
+        if not desc:
+            desc = self._get_desc(vuln)
+        if desc.startswith("[en] "):
+            desc = desc[5:]
+
         metrics = {}
         if isinstance(vuln.get("cve"), dict):
             metrics = vuln["cve"].get("metrics", {})
@@ -142,6 +172,20 @@ class WPVulnerabilityClient(CacheMixin):
         if cvss_score is not None:
             cvss_score = float(cvss_score)
         cvss_vector = cvss_data.get("vectorString", "")
+
+        fixed_in = vuln.get("fixed_in")
+        min_version: Optional[str] = None
+        operator = vuln.get("operator")
+        if isinstance(operator, dict) and operator:
+            if (
+                str(operator.get("unfixed", "0")) != "1"
+                and operator.get("max_operator") == "lt"
+                and operator.get("max_version")
+            ):
+                fixed_in = operator["max_version"]
+            if operator.get("min_version"):
+                min_version = operator["min_version"]
+
         return CveFinding(
             id=cve_id,
             title=f"CVE-{cve_id}" if cve_id.startswith("CVE-") else cve_id,
@@ -149,9 +193,10 @@ class WPVulnerabilityClient(CacheMixin):
             cvss_score=cvss_score,
             cvss_vector=cvss_vector,
             severity=cvss_to_severity(cvss_score),
-            fixed_in=vuln.get("fixed_in"),
-            published=vuln.get("published", ""),
+            fixed_in=fixed_in,
+            published=published or vuln.get("published", ""),
             source=source,
+            min_version=min_version,
         )
 
     async def _get_wpvuln(self, endpoint: str, cache_key: str) -> list[CveFinding]:
@@ -173,7 +218,9 @@ class WPVulnerabilityClient(CacheMixin):
             self._mark_unavailable(f"{type(e).__name__}: {e}")
             return []
         raw = (data.get("data") or {}) if isinstance(data.get("data"), dict) else {}
-        vulns_data = raw.get("vulnerabilities", [])
+        vulns_data = raw.get("vulnerability")
+        if not isinstance(vulns_data, list):
+            vulns_data = raw.get("vulnerabilities", [])
         results = []
         for v in vulns_data:
             parsed = self._parse_vuln(v, "wpvulnerability")
@@ -419,6 +466,7 @@ def cve_finding_severity(
     severity: str,
     installed: Optional[str] = None,
     fixed_in: Optional[str] = None,
+    min_version: Optional[str] = None,
 ) -> tuple[Optional[str], str]:
     """Resolve a CVE to ``(severity, confidence)`` for the installed version.
 
@@ -430,8 +478,11 @@ def cve_finding_severity(
       no published fix), the severity is capped at ``medium`` and confidence
       is reported as ``low`` — the finding is a lead, not a confirmed issue.
     """
-    from utils.version import cve_applies
+    from utils.version import cve_applies, is_version_less
 
+    if installed and min_version and is_version_less(installed, min_version):
+        # The advisory only affects versions from ``min_version`` upwards.
+        return None, "high"
     applies = cve_applies(installed, fixed_in)
     if applies is False:
         return None, "high"
