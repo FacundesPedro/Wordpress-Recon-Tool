@@ -1,9 +1,6 @@
 # Relatório de Avaliação de Segurança
 ## SOC – Data Center
 
-Alvo: **{{target}}**
-Data da avaliação: **{{data_avaliacao}}**
-
 ### Aviso de Confidencialidade
 
 Este relatório contém informações sensíveis, privilegiadas e confidenciais. Precauções devem ser tomadas para proteger a confidencialidade deste documento. A publicação deste relatório pode causar danos à reputação da organização e facilitar ataques contra os objetos da análise e a infraestrutura relacionada.
@@ -27,6 +24,7 @@ Esta avaliação pode não revelar todos os problemas de segurança que afetam o
   - Classificação de Impacto ao Negócio
   - Classificação de Dificuldade de Remediação
 - Achados da Avaliação
+- Cobertura de Testes Ativos
 - Recomendações Gerais
 - Apêndice A – Ferramentas Usadas
 - Apêndice B – Siglas
@@ -36,25 +34,15 @@ Esta avaliação pode não revelar todos os problemas de segurança que afetam o
 
 ## Sumário Executivo
 
+Data da avaliação: **{{data_avaliacao}}**
+
 {{sumario_contexto}}
 
-{{sumario_resultado}}
+{{sumario_impacto}}
 
 | Crítica | Alta | Média | Baixa | Informação |
 |---------|------|-------|-------|------------|
 | {{n_critica}} | {{n_alta}} | {{n_media}} | {{n_baixa}} | {{n_info}} |
-
-**Principais riscos:**
-
-- {{risco_1}};
-- {{risco_2}};
-- {{risco_3}}.
-
-**O que fazer agora (em ordem de prioridade):**
-
-1. {{acao_1}};
-2. {{acao_2}};
-3. {{acao_3}}.
 
 ---
 
@@ -71,8 +59,8 @@ Esta avaliação pode não revelar todos os problemas de segurança que afetam o
 
 | Serviço | Versão/Detalhe |
 |---------|----------------|
-| {{servico_1}} | {{detalhe_1}} |
-| {{servico_2}} | {{detalhe_2}} |
+| {{servico_1}} — TCP {{porta_1}} | {{detalhe_1}} |
+| {{servico_2}} — TCP {{porta_2}} | {{detalhe_2}} |
 
 ## Endereço
 
@@ -163,12 +151,9 @@ A avaliação realizada seguiu as etapas abaixo:
 
 **Evidências**
 
-![Figura {{n_figura}} – {{o_que_a_figura_prova}}]({{caminho_imagem}})
+![Figura {{n_figura}} – {{o_que_a_figura_prova}} (script {{script_comando}})]({{caminho_imagem}})
 
-```
-{{comando_1}}
-{{saida_1}}
-```
+{{snippet_opcional}}
 
 Evidências: {{arquivos_1}}.
 
@@ -177,6 +162,40 @@ Evidências: {{arquivos_1}}.
 1. {{passo_1}};
 2. {{passo_2}};
 3. {{como_conferir}}.
+
+---
+
+## Cobertura de Testes Ativos
+
+**Comandos executados**
+
+```bash
+{{comando_ativo}}
+```
+
+**Resultado por passo**
+
+| Passo | Requisições | Achados | Bloqueio/erro | Observação |
+|-------|-------------|---------|---------------|------------|
+| {{passo_ativo}} | {{requisicoes}} | {{achados}} | {{bloqueio}} | {{observacao_passo}} |
+
+**Cobertura e limitações**
+
+{{cobertura_ativa}}
+
+**Triagem de candidatos**
+
+{{triagem_candidatos}}
+
+**Conclusão**
+
+{{conclusao_ativa}}
+
+**Evidências**
+
+![Figura {{n}} – {{o_que_a_figura_prova}} (script {{script_comando}})]({{caminho_imagem}})
+
+Evidências: {{caminhos_ativos}}.
 
 ---
 

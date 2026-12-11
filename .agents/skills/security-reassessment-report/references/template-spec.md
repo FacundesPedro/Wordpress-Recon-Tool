@@ -16,11 +16,12 @@ Rules for filling `templates/report.md`. The section order and the classificatio
 | Title block | `Alvo:` target(s); `Data da reavaliação:` human date in pt-BR (e.g. `8 de novembro de 2024`); `Avaliação de referência:` date of the previous report. These three lines are a Markdown-only identifier (the PDF cover carries only the title and `SOC – Data Center`). |
 | Confidencialidade / Isenção | Verbatim, plus the one-clause non-destructive statement. |
 | Índice | Must list exactly the headings actually present, in order. No page numbers (the export adds them). Delete optional sections that do not exist (`Observação`, a scope group, a block). |
-| Sumário Executivo | Concise and non-technical, **≤ 1 page** (max ~250 words, excluding the table): one short paragraph of context (what/when/where, authorization, purpose — "verificar se as recomendações foram aplicadas e efetuar testes não feitos na avaliação anterior"); **the headline in one sentence** in plain words (worst residual risk + net improvement); one short result paragraph with the persistence/new/mitigated counts in plain language, **never numbers without context**; then the **Antes/Depois** table (4 severities; Informação excluded). Add 3–5 bullets with the main residual risks written as *what + business consequence* and **"O que fazer agora"** — 3 numbered actions in priority order. **Do not** list tools, test types, HTTP headers, CVE IDs or methodology — those belong in the findings and Apêndice A. **No `Destaque`** — priorities are the numbered actions here and in Recomendações Gerais. |
-| Escopo | Concise: one intro sentence + `### Serviços` (host + IP) and `### Sites` (URL + IP) tables. List only what was authorized; state out-of-scope items explicitly. Use one row per host/site actually re-tested. Do **not** list test types, tools or methodology — those belong to Metodologia and the findings. |
+| Sumário Executivo | First lines: `Data da reavaliação:` and `Avaliação de referência:` (the cover carries no target/dates); the date appears **once**, do not repeat it in the context. Concise and non-technical, **≤ 1 page** (~100 words excluding the table): one short context paragraph (what/when/where, authorization, purpose; state if the baseline is a different instance); then the **Antes/Depois** table (4 severities; Informação excluded). Do **not** add a headline sentence, a result paragraph repeating the counts, an action list/"O que fazer agora", a "Principais riscos" list or a `Destaque`: the table carries the counts and the findings/Recomendações carry the details and actions. **KISS:** short sentences, one idea per sentence, no tool names, CVE IDs, HTTP headers or config keys; explain a term before naming it. |
+| Escopo | Concise: one intro sentence + `### Serviços` (host + IP) and `### Sites` (URL + IP) tables. List only what was authorized; state out-of-scope items explicitly. Use one row per host/site actually re-tested. Do **not** describe services or versions here — the tables carry hosts/sites only; when a services table is used, put the port/protocol in the service name. Do **not** list test types, tools or methodology — those belong to Metodologia and the findings. |
 | Metodologia da Reavaliação | Fixed sentence + the 4 steps, verbatim from the template. |
 | Classificação de Definições | The five fixed tables — copy verbatim from the template. |
 | Achados da Avaliação – `<escopo>` | One `##` section per scope group: `Serviços` first, then one per site in the same order as the Escopo `Sites` table. Each contains `– Achados encontrados (resumo/detalhes)` and/or `– Achados tratados (resumo/detalhes)`; drop empty blocks. Numbering restarts at 1 per group. |
+| Testes Ativos e Cobertura | Optional; **mandatory when active/intrusive steps or external tools ran**. Exact commands (container/image/version), per-step request/finding counts, blockers (WAF 403/429/503, TLS reset), skipped steps and why, tool coverage (templates/wordlist/errors), and candidate triage. Remove the section and its index line when no active/tool run exists. |
 | Observação | Optional. Client-relevant observations, previously discarded candidates that are still unproven, and limitations that are not findings (e.g. a development/validation copy referenced in source, an item that could not be re-verified). No risk score. Include figures when they add proof. |
 | Recomendações Gerais | The three fixed house items plus engagement-specific actions, ordered by priority; can reference finding numbers. |
 | Apêndice A | Tools actually used, one row each, followed by the caption `**Tabela A.1:** Ferramentas usadas durante a reavaliação.` |
@@ -94,7 +95,7 @@ Rules:
 
 **Evidências**
 
-![Figura N – <o que a figura prova, em uma frase>](<caminho relativo ao .md>)
+![Figura N – <o que a figura prova> (script <nome-ou-comando>)](<caminho relativo ao .md>)
 
 ```
 <comando principal — no máximo ~8 linhas, só as linhas decisivas>
@@ -141,7 +142,7 @@ Evidências: <caminhos dos arquivos>.
 
 **Evidências**
 
-![Figura N – <o que a figura prova, em uma frase>](<caminho relativo ao .md>)
+![Figura N – <o que a figura prova> (script <nome-ou-comando>)](<caminho relativo ao .md>)
 
 ```
 <comando principal — no máximo ~8 linhas, só as linhas decisivas>
@@ -159,7 +160,7 @@ Evidências: <caminhos dos arquivos>.
 - <URL de referência>;
 ````
 
-The `**Evidências**` block (command/output or an existing screenshot file with its caption) is mandatory in both shapes. A finding without proof is not a finding.
+The `**Evidências**` block is mandatory: every finding/tratado has a **real screenshot** (terminal or browser), and the caption names the script/command and what it proves/runs. If the figure already shows the command and the decisive output, **delete the snippet block**. The template's `{{snippet_opcional}}` is replaced by a fenced snippet only when the figure cannot show the decisive lines; otherwise delete it. The `Evidências:` path line stays in the .md; `--delivery` removes it from the client DOCX/PDF.
 
 ## Before/after counting rules
 
@@ -211,20 +212,38 @@ Before assigning `Mitigado` or `Parcialmente mitigado`, all must pass:
 ### Citation
 
 - Prefer a real command and its real output: `$ curl -sk https://<host>/wp-login.php -o /dev/null -w '%{http_code}\n'` → show only the relevant lines.
-- Always finish the finding with `Evidências: <path1>, <path2>.` pointing at artifacts in `raw/`, `reports/`, `exploits/evidence/` or the screenshots folder.
+- Always finish the finding with `Evidências: <path1>, <path2>.` pointing at artifacts in `raw/`, `reports/`, `exploits/evidence/` or the screenshots folder. This line stays in the **.md**; the client DOCX/PDF omits it (`--delivery`).
 - Cite CVE/version sources (vendor advisory, Debian Security Tracker) after the evidence line when a CVE drives the finding.
-- Do not cite a path that does not exist. Do not reuse a figure number (the source PDF uses "Figura 6" twice — that is a defect, not a convention).
+- Do not cite a path that does not exist. Do not embed a second image under an existing figure number; referencing the same number in the prose is allowed (the source PDF uses "Figura 6" twice for different images — that is a defect, not a convention).
 
-### Figures (screenshot-first)
+### Evidence provenance (live captures only)
 
-The figure is the **primary proof for a non-technical reader**; the command snippet is the technical backup. Order inside **Evidências**: figure → caption → trimmed snippet (≤ ~8 decisive lines) → artifact paths.
+- The primary proof is a capture of the **actual command/tool execution**: the command line (or its `set -x` trace) and the output it produced. A `cat` of a summary file written by the assessor is **not** acceptable as primary proof. A capture of a raw artifact produced by the tool itself (`raw/nuclei.stderr`, `requests.jsonl`, `wpscan.json`, `nmap.xml`) is acceptable, provided the command that generated it is in the text or in the capture.
+- Every finding must name the exact command (inline or in a short block) and the tool version when applicable. If the figure already shows the command, do not duplicate it; if it does not, include the command in the Análise.
+- Reuse a figure by number in prose; do not re-embed the same image under a new number.
+- `Evidências:` paths must point to raw tool artifacts, not to a summary written by the assessor.
+- A page that merely re-renders the command output (HTML/JS "terminal" widget) is a re-render and is not acceptable.
 
-- Every finding (encontrado **and** tratado) should have **at least one figure** when a capture exists. If no capture exists, the snippet is the proof and the finding cites the artifacts; state why in Observação.
-- Preferred Markdown form: `![Figura N – <o que a figura prova>](<caminho relativo ao .md>)`. The DOCX generator embeds it automatically; a missing file falls back to a placeholder box. The legacy `*Figura N – <legenda>.*` caption still renders a placeholder box.
-- The **caption states what the figure proves**: "Figura 5 – O servidor .202 agora envia os cabeçalhos de segurança que faltavam" — not "Figura 5 – Terminal".
+### Figures (real screenshots, mandatory)
+
+Every finding (encontrado **and** tratado) must have **at least one real, live command/tool capture** (terminal or browser) showing the command and its output/state. Synthetic, re-rendered or reconstructed images are not acceptable. The capture must show the actual command or a `set -x` trace; a capture of a `cat summary.txt` is not acceptable as primary proof. The capture/cropping method is the assessor's choice — use any screenshot tool, and crop PII/window chrome as needed.
+
+The figure is the **primary proof**; do **not** repeat the same command/output in a code block under it. Keep a short snippet only for decisive lines the figure cannot show, and say why in the Análise.
+
+- Preferred Markdown: `![Figura N – <o que a figura prova> (script <nome-ou-comando>)](<caminho relativo ao .md>)`. The caption names the script/command and what it proves/runs.
+- The DOCX generator embeds it automatically; a missing file falls back to a placeholder box. A finding without a real capture is not ready — record the reason in Observação.
+- The **caption states what the figure proves**: "Figura 5 – O script 05-headers.sh confirma que o servidor .202 agora envia os cabeçalhos de segurança que faltavam" — not "Figura 5 – Terminal".
 - Introduce the figure in the **Análise** by number ("A Figura 5 mostra…"). Never write "a captura abaixo".
 - **N is sequential and unique across the whole document**; 1–2 figures per finding. Bulk output goes to the raw artifact.
 - Capture with context (URL/hostname, account when relevant), crop to the proof in an image editor, legible at print size. For retests, a figure showing the **current state** is preferred; a reused figure from the previous assessment must say so in the caption ("Evidência da avaliação anterior").
+
+### Active tests and tool coverage
+
+- When active/intrusive steps or external tools ran, `## Testes Ativos e Cobertura` is mandatory. It carries the exact commands (container/image, tool version, flags), per-step request/finding counts, blockers (WAF status/`Retry-After`, TLS reset, connection errors), skipped steps and why, tool coverage (templates/wordlist/errors), and the triage of every candidate.
+- **Candidate triage is mandatory.** Open the raw request/response before admitting a finding: confirm the URL, HTTP status, body and baseline. A 4xx/5xx, WAF/error page, or a match on an error/ID string cannot support a finding. A scanner "critical" is a candidate until this check passes.
+- External URLs extracted from HTML/JS (fonts, CDNs, analytics, third-party APIs) are **not** local parameters; only same-origin paths can be tested.
+- A blocked run is a coverage limit, not a clean result. State the exact block evidence and the steps that did not run; do not claim "no findings" beyond what actually ran.
+- The active/tool figures must be the tool's own log/JSON/JSONL/console output, with the command visible or in the text; never a summary written by the assessor.
 
 ### Secrets: mask in the report, never ingest
 
@@ -278,11 +297,17 @@ Tone/density reference in this workspace: `reports/hml-kitsdidaticos.senaicimate
 - [ ] Every `Parcialmente mitigado` / `Não mitigado` also appears in `encontrados` with the same number and title.
 - [ ] Resumo and detalhe agree on every treatment value.
 - [ ] Índice matches the headings actually present, in order.
-- [ ] Every finding (both shapes) cites an existing proof artifact; every cited path exists.
-- [ ] Sumário Executivo ≤ 1 page, no jargon, one-sentence headline, 3 prioritized actions.
-- [ ] Figure numbers sequential and unique; every cited `Figura N` has a caption and a file; captions state what the figure proves.
-- [ ] No secret value anywhere in the Markdown/DOCX body; masked fields keep the field name; screenshot redaction verified (opaque fill, not blur/overlay).
+- [ ] Every finding (both shapes) cites an existing proof artifact; every cited path exists in the .md and points to a raw tool artifact, not a summary written by the assessor.
+- [ ] Every finding (encontrado **and** tratado) has a **real, live command/tool capture** (not synthetic/reconstructed, not a `cat` of a summary file); the command is visible or in the Análise; captions name the command and what it proves/runs; figures are sequential and unique.
+- [ ] If active/intrusive steps or external tools ran: `Testes Ativos e Cobertura` is present with exact commands, request counts, WAF/block evidence, skipped steps, coverage and candidate triage; no unexecuted test is presented as clean.
+- [ ] No figure number is reused for a new image; a reused figure is referenced in prose, not re-embedded.
+- [ ] No code block duplicates what the screenshot already shows.
+- [ ] Sumário Executivo ≤ 1 page, no "Principais riscos" list, no headline sentence, no result paragraph repeating the table, no action list/"O que fazer agora", date once as the first line.
+- [ ] Cover has only the logo, title and `SOC – Data Center`; `Data da reavaliação` and `Avaliação de referência` are under Sumário Executivo.
+- [ ] Escopo does not describe services/versions; the scope tables carry hosts and sites only.
+- [ ] The client DOCX/PDF contain no `Evidências:` path lines; the .md keeps them.
+- [ ] No secret value anywhere in the Markdown/DOCX/PDF body; masked fields keep the field name; screenshot redaction verified (opaque fill, not blur/overlay).
 - [ ] Every Recomendações list ends with a "como conferir" verification step.
 - [ ] No leftover `{{placeholder}}`, `XXXX`, or `YYYY`.
 - [ ] No exploitation claims; non-destructive language throughout.
-- [ ] Output file is `Relatório de Reavaliação de Segurança - <target>.md`.
+- [ ] Output files: `Relatório de Reavaliação de Segurança - <target>.md` (full source), `.docx` and `.pdf` (client copies built with `--delivery`).

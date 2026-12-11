@@ -1,10 +1,6 @@
 # Relatório de Reavaliação de Segurança
 ## SOC – Data Center
 
-Alvo: **{{target}}**
-Data da reavaliação: **{{data_reavaliacao}}**
-Avaliação de referência: **{{data_avaliacao_anterior}}**
-
 ### Aviso de Confidencialidade
 
 Este relatório contém informações sensíveis, privilegiadas e confidenciais. Precauções devem ser tomadas para proteger a confidencialidade deste documento. A publicação deste relatório pode causar danos à reputação da organização e facilitar ataques contra os objetos da análise e a infraestrutura relacionada.
@@ -31,6 +27,7 @@ Esta avaliação pode não revelar todos os problemas de segurança que afetam o
 - Achados da Avaliação – Serviços
 - Achados da Avaliação – {{site_1}}
 - Achados da Avaliação – {{site_2}}
+- Testes Ativos e Cobertura
 - Observação
 - Recomendações Gerais
 - Apêndice A – Ferramentas Usadas
@@ -40,24 +37,15 @@ Esta avaliação pode não revelar todos os problemas de segurança que afetam o
 
 ## Sumário Executivo
 
-A reavaliação de segurança realizada nos sites {{sites}} e nos servidores da infraestrutura onde ambos estão hospedados ocorreu entre os dias {{data_inicio}} e {{data_fim}}. O propósito da nova avaliação foi verificar se as recomendações de segurança foram aplicadas e efetuar testes não feitos na avaliação anterior. Nessa nova avaliação foram identificadas a persistência de {{n_persistentes}} vulnerabilidades de nível {{nivel_persistente}}, {{n_novas}} novas vulnerabilidades de nível {{nivel_novo}} e a mitigação de {{n_mitigadas}} vulnerabilidades de nível {{nivel_mitigado}}.
+Data da reavaliação: **{{data_reavaliacao}}**
+Avaliação de referência: **{{data_avaliacao_anterior}}**
+
+A reavaliação de segurança realizada nos sites {{sites}} e nos servidores da infraestrutura onde ambos estão hospedados ocorreu entre os dias {{data_inicio}} e {{data_fim}}. O propósito da nova avaliação foi verificar se as recomendações de segurança foram aplicadas e efetuar testes não feitos na avaliação anterior.
 
 | Período | Crítica | Alta | Média | Baixa |
 |---------|---------|------|-------|-------|
 | **Antes** | {{antes_critica}} | {{antes_alta}} | {{antes_media}} | {{antes_baixa}} |
 | **Depois** | {{depois_critica}} | {{depois_alta}} | {{depois_media}} | {{depois_baixa}} |
-
-**Principais riscos:**
-
-- {{risco_1}};
-- {{risco_2}};
-- {{risco_3}}.
-
-**O que fazer agora (em ordem de prioridade):**
-
-1. {{acao_1}};
-2. {{acao_2}};
-3. {{acao_3}}.
 
 ---
 
@@ -164,12 +152,9 @@ A nova avaliação considerou, assim como na anterior, os pontos de fragilidade 
 
 **Evidências**
 
-![Figura {{n}} – {{o_que_a_figura_prova}}]({{caminho_imagem}})
+![Figura {{n}} – {{o_que_a_figura_prova}} (script {{script_comando}})]({{caminho_imagem}})
 
-```
-{{comando}}
-{{saida_relevante}}
-```
+{{snippet_opcional}}
 
 Evidências: {{caminhos}}.
 
@@ -205,12 +190,9 @@ Evidências: {{caminhos}}.
 
 **Evidências**
 
-![Figura {{n}} – {{o_que_a_figura_prova}}]({{caminho_imagem}})
+![Figura {{n}} – {{o_que_a_figura_prova}} (script {{script_comando}})]({{caminho_imagem}})
 
-```
-{{comando}}
-{{saida_relevante}}
-```
+{{snippet_opcional}}
 
 Evidências: {{caminhos}}.
 
@@ -225,18 +207,49 @@ Evidências: {{caminhos}}.
 
 ---
 
+## Testes Ativos e Cobertura
+
+**Comandos executados**
+
+```bash
+{{comando_ativo}}
+```
+
+**Resultado por passo**
+
+| Passo | Requisições | Achados | Bloqueio/erro | Observação |
+|-------|-------------|---------|---------------|------------|
+| {{passo_ativo}} | {{requisicoes}} | {{achados}} | {{bloqueio}} | {{observacao_passo}} |
+
+**Cobertura e limitações**
+
+{{cobertura_ativa}}
+
+**Triagem de candidatos**
+
+{{triagem_candidatos}}
+
+**Conclusão**
+
+{{conclusao_ativa}}
+
+**Evidências**
+
+![Figura {{n}} – {{o_que_a_figura_prova}} (script {{script_comando}})]({{caminho_imagem}})
+
+Evidências: {{caminhos_ativos}}.
+
+---
+
 ## Observação
 
 {{texto_observacao}}
 
 **Evidências**
 
-![Figura {{n}} – {{o_que_a_figura_prova}}]({{caminho_imagem}})
+![Figura {{n}} – {{o_que_a_figura_prova}} (script {{script_comando}})]({{caminho_imagem}})
 
-```
-{{comando}}
-{{saida_relevante}}
-```
+{{snippet_opcional}}
 
 Evidências: {{caminhos}}.
 

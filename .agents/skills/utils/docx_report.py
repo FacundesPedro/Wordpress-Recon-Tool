@@ -889,10 +889,9 @@ class ReportRenderer:
         run.font.size = Pt(20)
         run.font.name = "Arial"
 
-        for item in meta:
-            p = self.doc.add_paragraph()
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            _write_inline(p, item, size=Pt(11))
+        # The cover carries only the logo, title and subtitle; target/date lines
+        # from the Markdown title block are intentionally not rendered here.
+        _ = meta
 
         self.doc.add_page_break()
 
@@ -1064,6 +1063,9 @@ class ReportRenderer:
                     self.paragraph(text, size=Pt(12), italic=True)
                 else:
                     self.paragraph(text)
+                    if re.fullmatch(r"\*\*Evid[êe]ncias\*\*", text.strip(), re.IGNORECASE):
+                        # Keep the label on the same page as the figure below.
+                        self.doc.paragraphs[-1].paragraph_format.keep_with_next = True
                     if re.match(r"^evid[êe]ncias:", text, re.IGNORECASE):
                         paths = re.sub(r"^Evid[êe]ncias:\s*", "", text, flags=re.IGNORECASE)
                         self.evidence_placeholder(paths)
@@ -1262,16 +1264,36 @@ def _compute_page_map(docx_path: Path) -> dict[str, int] | None:
         return page_map or None
 
 
+def _client_copy(text: str) -> str:
+    """Remove technical-only sections/paths from the client-facing build.
+
+    The .md source keeps Appendix C, the evidence index and the raw evidence
+    paths; the delivered DOCX/PDF omits them.
+    """
+    text = re.sub(r"(?m)^- Apêndice C – .*\n", "", text)
+    marker = "## Apêndice C –"
+    if marker in text:
+        text = text[: text.index(marker)].rstrip() + "\n"
+    index_marker = "### Índice de evidências"
+    if index_marker in text:
+        text = text[: text.index(index_marker)].rstrip() + "\n"
+    text = re.sub(r"(?m)^Evidências: .*\n?", "", text)
+    return text
+
+
 def build_docx(
     markdown_path: str | Path,
     output_path: str | Path,
     doc_type: str = "auto",
     logo: str | Path | None = None,
     page_map: dict[str, int] | None = None,
+    delivery: bool = False,
 ) -> Path:
     md_path = Path(markdown_path)
     out_path = Path(output_path)
     text = md_path.read_text(encoding="utf-8")
+    if delivery:
+        text = _client_copy(text)
     doc = _setup_document()
     renderer = ReportRenderer(
         doc,
@@ -1301,6 +1323,14 @@ def main(argv: Iterable[str] | None = None) -> int:
     )
     parser.add_argument("--logo", default=None, help="Cover logo PNG (default: skill asset)")
     parser.add_argument(
+        "--delivery",
+        action="store_true",
+        help=(
+            "Client copy: omit Apêndice C (observations/false positives and the "
+            "evidence index) and 'Evidências:' path lines. The .md source keeps them."
+        ),
+    )
+    parser.add_argument(
         "--page-numbers",
         choices=("auto", "off"),
         default="auto",
@@ -1318,6 +1348,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                     doc_type=args.type,
                     logo=args.logo,
                     page_map={},
+                    delivery=args.delivery,
                 )
                 page_map = _compute_page_map(first)
         out = build_docx(
@@ -1326,6 +1357,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             doc_type=args.type,
             logo=args.logo,
             page_map=page_map,
+            delivery=args.delivery,
         )
     except ImportError as exc:  # pragma: no cover
         print(f"python-docx is required: {exc}", file=sys.stderr)

@@ -40,7 +40,7 @@ Where they disagreed (e.g. `#FF0000` vs `#A61C00` for "Alta"), this standard kee
 | Boilerplate (Aviso/Isenção) | 12 pt **bold** |
 | Title (cover) | 26 pt **italic**, centred |
 | Subtitle ("SOC – Data Center") | 20 pt **italic**, centred |
-| Cover metadata (Alvo/Data) | 11 pt, centred |
+| Cover metadata | none — the cover carries only the title and subtitle; the date goes under Sumário Executivo |
 | Boilerplate (Aviso/Isenção) | 12 pt **italic** |
 | H1 (`## section`) | 20 pt bold `#000000` |
 | H2 (`### section`) | 16 pt bold `#000000` |
@@ -51,7 +51,9 @@ Where they disagreed (e.g. `#FF0000` vs `#A61C00` for "Alta"), this standard kee
 | Code block | Consolas 9 pt, fill `#F2F2F2`, border `#CCCCCC` |
 | Figure caption | 9 pt italic `#666666`, centred |
 
-Page breaks: one after the cover (logo/title/metadata) and one before the **Índice**.
+**Font consistency.** Content, paragraphs and inline mentions (tool or product names, CVE IDs, URLs, file names) use **Arial 11 pt**; only code, commands and paths rendered as inline code use **Consolas 9 pt**. Do not introduce a third font and do not switch font for emphasis. Headings use Arial; tables use Arial 11 pt; captions use Arial 9 pt italic.
+
+Page breaks: one after the cover (logo/title/subtitle) and one before the **Índice**.
 
 Numbered lists (methodology, each finding's recommendations, general recommendations) are rendered with **explicit numbers** and restart at **1** in every block, independent of the renderer.
 
@@ -197,6 +199,8 @@ Found findings use the same anatomy. Treated findings use a single row:
 
 The generator **embeds the screenshot when the referenced file exists**; otherwise it keeps the manual placeholder box. Prepare the file beforehand — crop and redact in an image editor, never inside Word.
 
+**Provenance.** A valid figure is a capture of the actual command/tool execution (the command line or `set -x` trace plus output) or of a raw tool artifact (`requests.jsonl`, `nuclei.stderr`, `wpscan.json`); a capture of a summary file written by the assessor (`cat evidence.txt`) is not valid primary proof. The caption must name the command/tool and what it proves. When the command is not visible in the capture, include it in the Análise.
+
 - `![Figura N – <legenda>](<path>)` → embedded image, centred, max 6.0 in wide (height capped at 7.5 in), followed by the caption (the alt text) in italic 9 pt. The path resolves relative to the input `.md`; absolute paths also work. This is the preferred form.
 - Missing/unreadable file, or a non-image extension → placeholder box labelled with `Arquivo de origem: <path>` + caption.
 - Each `**Evidências:**` line → placeholder `Figura N – <finding>` carrying the artifact paths, unless that finding already has a figure (embedded or caption).
@@ -209,7 +213,7 @@ The generator never crops or redacts: the embedded file is exactly the file on d
 
 ## 6. Cover, header, footer, TOC
 
-- **Cover:** logo (`assets/logo-senai-cimatec.png`, 6.5 in, centred), title 26 pt italic, subtitle 20 pt italic, then `Alvo:` / `Data …:` on separate centred lines. Page break after the cover; the first-page header is empty.
+- **Cover:** logo (`assets/logo-senai-cimatec.png`, 6.5 in, centred), title 26 pt italic, subtitle 20 pt italic — **no target or date** on the cover; those go under Sumário Executivo. Page break after the cover; the first-page header is empty. The client copy is built with `--delivery`, which omits Appendix C (assessment), the evidence index and the `Evidências:` path lines.
 - **Header (content pages):** full-width `#009DDC` rule 6 pt; **no badge** (the `RESTRITO` badge lives only in the footer).
 - **Footer:** `RESTRITO` badge centred, `Página ` + `PAGE` field (9 pt) right-aligned, full-width `#009DDC` rule below. First-page footer: badge + rule, no page number.
 - **Page breaks:** after the cover, before the **Índice**, and again when the topic changes context — **Sumário Executivo**, **Classificações**, **Achados da Avaliação**, **Recomendações Gerais** and each **Apêndice** start on a new page. Inside the findings, the summary table (`– Achados … (resumo)`) and the detail blocks (`– Achados … (detalhes)`) are always on separate pages.
