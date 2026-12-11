@@ -16,6 +16,7 @@ monitoring, and debug paths and reports what responds.
 
 import re
 from typing import Optional
+from urllib.parse import urlparse
 
 from base.dependencies import WordlistDependencyMixin
 from base.http_step import BaseHttpStep
@@ -122,6 +123,38 @@ _MAX_PROTECTED_LIST = 10
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 
 
+def _final_path(response) -> str:
+    """Return the final URL path after redirects, or "" when unknown."""
+    url = getattr(response, "url", None)
+    if url is None:
+        return ""
+    path = getattr(url, "path", None)
+    if isinstance(path, str):
+        return path
+    if isinstance(url, str):
+        return urlparse(url).path
+    return ""
+
+
+def redirected_away(response, probed_path: str) -> bool:
+    """True when a followed redirect landed outside the probed path.
+
+    WordPress redirect plugins map unknown slugs to unrelated pages (a
+    company profile, the homepage). A 200 on the final page then does not
+    mean the console exists at the probed path - it means the site answered
+    with something else.
+    """
+    final = _final_path(response).strip("/")
+    probed = probed_path.strip("/")
+    if not final or not probed:
+        return False
+    return not (
+        final == probed
+        or final.startswith(probed + "/")
+        or probed.startswith(final + "/")
+    )
+
+
 def extract_title(text: str) -> str:
     """Extract a cleaned <title> from HTML, or "" if absent."""
     match = _TITLE_RE.search(text or "")
@@ -167,6 +200,7 @@ class AdminSurfaceStep(BaseHttpStep, WordlistDependencyMixin):
         protected: list[str] = []
         security_txt: Optional[str] = None
         skipped_baseline = 0
+        skipped_redirect = 0
 
         for path in unique_paths:
             try:
@@ -184,6 +218,13 @@ class AdminSurfaceStep(BaseHttpStep, WordlistDependencyMixin):
                     continue
                 if detector.is_soft404(response):
                     skipped_baseline += 1
+                    continue
+                if redirected_away(response, path):
+                    skipped_redirect += 1
+                    self.logger.debug(
+                        f"Admin path {path}: redirected outside the probed "
+                        "path - skipped"
+                    )
                     continue
                 title = extract_title(text)
                 severity = PATH_SEVERITIES.get(path, "info")
@@ -220,6 +261,11 @@ class AdminSurfaceStep(BaseHttpStep, WordlistDependencyMixin):
             self.logger.debug(
                 f"Admin surface: {skipped_baseline} path(s) skipped as "
                 f"SPA/soft-404 baseline matches"
+            )
+        if skipped_redirect:
+            self.logger.debug(
+                f"Admin surface: {skipped_redirect} path(s) skipped as "
+                f"redirects outside the probed path"
             )
 
         if protected:

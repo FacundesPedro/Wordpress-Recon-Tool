@@ -44,6 +44,17 @@ def extract_title(text: str) -> str:
     return " ".join(match.group(1).split())[:80]
 
 
+def _is_error_page(status: int) -> bool:
+    """True for 4xx/5xx responses.
+
+    WAF block, rate-limit and origin-error pages routinely echo the request
+    Host header. That reflection proves the error page mirrors the header,
+    not that the application trusts it (no cache, no reset link), so it is
+    not a host-header-injection finding.
+    """
+    return status >= 400
+
+
 class HostHeaderStep(BaseHttpStep):
     """Probe Host/X-Forwarded-Host handling for vhosts and reflection."""
 
@@ -93,6 +104,13 @@ class HostHeaderStep(BaseHttpStep):
         status = response.status_code
         text = getattr(response, "text", "") or ""
         headers_dump = _headers_text(response.headers)
+
+        if _is_error_page(status):
+            self.logger.debug(
+                f"Host probe returned HTTP {status} (error/block page) - "
+                "reflection ignored"
+            )
+            return
 
         if canary in text or canary in headers_dump:
             self._add_finding(
@@ -154,6 +172,13 @@ class HostHeaderStep(BaseHttpStep):
         status = response.status_code
         text = getattr(response, "text", "") or ""
         headers_dump = _headers_text(response.headers)
+
+        if _is_error_page(status):
+            self.logger.debug(
+                f"X-Forwarded-Host probe returned HTTP {status} "
+                "(error/block page) - reflection ignored"
+            )
+            return
 
         if canary in text or canary in headers_dump:
             self._add_finding(

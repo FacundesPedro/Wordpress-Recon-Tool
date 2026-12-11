@@ -20,6 +20,12 @@ def response(status, text=""):
     return MagicMock(status_code=status, text=text)
 
 
+def redirected_response(status, text, final_url):
+    resp = response(status, text)
+    resp.url = final_url
+    return resp
+
+
 def responder(routes: dict):
     async def _respond(method, url, **kwargs):
         for suffix, resp in routes.items():
@@ -134,3 +140,45 @@ class TestAdminSurfaceStep:
         step = make_step(mock_http, mock_target, mock_config)
         findings = await step.run()
         assert findings == []
+
+    async def test_redirect_outside_probed_path_is_not_a_console(
+        self, mock_http, mock_target, mock_config
+    ):
+        """WordPress redirect plugins map unknown slugs to unrelated pages."""
+
+        async def _respond(method, url, **kwargs):
+            if url.endswith("grafana/login"):
+                return redirected_response(
+                    200,
+                    "<html><title>Empresa Exemplo - FIEB</title></html>",
+                    "https://www.example.test/empresas/empresa-exemplo/",
+                )
+            return response(404, "Not Found")
+
+        mock_http.request = AsyncMock(side_effect=_respond)
+        step = make_step(
+            mock_http, mock_target, mock_config, paths=["grafana/login"]
+        )
+        findings = await step.run()
+        assert findings == []
+
+    async def test_redirect_inside_probed_path_still_reported(
+        self, mock_http, mock_target, mock_config
+    ):
+        """A console redirecting to its own login page is still exposed."""
+
+        async def _respond(method, url, **kwargs):
+            if url.endswith("grafana"):
+                return redirected_response(
+                    200,
+                    "<html><title>Grafana</title></html>",
+                    "https://www.example.test/grafana/login",
+                )
+            return response(404, "Not Found")
+
+        mock_http.request = AsyncMock(side_effect=_respond)
+        step = make_step(mock_http, mock_target, mock_config, paths=["grafana"])
+        findings = await step.run()
+
+        finding = [f for f in findings if "/grafana" in f.title][0]
+        assert finding.severity == "medium"

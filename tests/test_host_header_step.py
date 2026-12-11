@@ -111,6 +111,27 @@ class TestHostHeaderStep:
         finding = [f for f in findings if "X-Forwarded-Host" in f.title][0]
         assert finding.severity == "low"
 
+    async def test_waf_503_echo_is_not_reflection(
+        self, mock_http, mock_target, mock_config
+    ):
+        """A WAF block page echoes Host but trusts nothing."""
+
+        async def _respond(method, url, **kwargs):
+            headers = kwargs.get("headers") or {}
+            host = headers.get("Host", "")
+            if host:
+                return response(
+                    503,
+                    {},
+                    f"<html><title>Request Rejected</title> {host}</html>",
+                )
+            return response(200, {}, "<html>home</html>")
+
+        mock_http.request = AsyncMock(side_effect=_respond)
+        step = make_step(mock_http, mock_target, mock_config)
+        findings = await step.run()
+        assert findings == []
+
     async def test_disabled_by_config(self, mock_http, mock_target, mock_config):
         mock_http.request = AsyncMock(return_value=response(200, {}, "home"))
         step = make_step(mock_http, mock_target, mock_config, enabled=False)
