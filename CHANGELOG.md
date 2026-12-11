@@ -1,10 +1,22 @@
 # Session Notes & Changelog
 
-## Last Updated: 2026-11-19
+## Last Updated: 2026-12-10
 
 ---
 
 ## Recent Changes
+
+### S30 - Field assessment `www.fieb.org.br` (FBP101-204): FP fixes, VulnDB parser fix + DOCX label keeps with figure (2026-12-10)
+
+External + internal authorized assessment of `www.fieb.org.br` (WordPress behind an F5 WAF). Two scanner false positives found during triage, the WPVulnerability parser was silently returning zero CVEs, and the report generator now keeps the "Evidências" label on the same page as its figure.
+
+| Item | Change |
+|------|--------|
+| `admin_surface` | WordPress redirect plugins map unknown slugs to real pages (`/grafana/login` → 301 `/empresas/...` → 200 with the company page). The step followed the redirect and reported a Medium "console exposed". New `redirected_away()` skips responses whose final URL path left the probed path; in-path redirects (`/grafana` → `/grafana/login`) still report. Tests: `test_redirect_outside_probed_path_is_not_a_console`, `test_redirect_inside_probed_path_still_reported`. |
+| `host_header` | A WAF 503 block page echoes the received `Host`, which the step reported as reflection. 4xx/5xx responses are now ignored for `Host` and `X-Forwarded-Host` reflection (`_is_error_page`). Test: `test_waf_503_echo_is_not_reflection`. |
+| `core/vulndb.py` | `_get_wpvuln()` read `data.vulnerabilities` (plural) but the public API returns `data.vulnerability` (singular), so plugin CVE lists were always empty. `_parse_vuln()` also expected the NVD shape (`cve.id`, `cve.metrics`, `fixed_in`) instead of the live `source[]` + `operator.max_version` schema. Both fixed; `CveFinding.min_version` + range filtering in `cve_finding_severity()`; the three CVE steps pass `min_version`. Tests: real-schema parsing, singular-key fetch, min-version range. Known gap: passive plugin detection returns `version=None`, so the tool rates CVEs Medium/`confidence=low`; the report uses the `readme.txt`/asset version. |
+| DOCX report | `docx_report.py` sets `keep_with_next` on the bold "Evidências" label so it does not get orphaned at the bottom of a page while the figure moves to the next one. |
+| Engagement | Unified report in `reports/www.fieb.org.br/` (12 findings: 8 Low, 4 Info; internal + external), team skeleton `Modelo - Relatório de Avaliação de Segurança - FBP101-204.docx`, `FINDINGS.md`, `UPDATE.md`, evidence figures and raw artifacts. MEC Lite 6.5.3 CVEs verified in NVD/EPSS/KEV; the unauthenticated SQLi vector (`admin-ajax.php`) is blocked with 403 externally, so exploitation was downgraded to Low and left as an internal test with `SLEEP(1)`. Coverage limited by three WAF IP blocks (~10 min each); `wpscan` timed out (600 s), `nuclei`/`ffuf`/`opendoor` not executed. |
 
 ### S29 - Report skills: plain-language pass, screenshot-first evidence, secret hygiene, portable `.agents/` layout (2026-11-19)
 
